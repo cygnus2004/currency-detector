@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">Currency Assistant</string>
+    <string name="camera_permission_needed">Camera permission is required to detect banknotes.</string>
+    <string name="hold_steady">Please hold banknote steady in front of camera</string>
+    <string name="ready">Ready to scan currency</string>
+</resources>

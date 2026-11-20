@@ -1,0 +1,50 @@
+# Euro (EUR) - Euro Banknote Specification (Stub)
+code: "EUR"
+name: "Euro"
+symbol: "€"
+
+denominations:
+  - "5"
+  - "10"
+  - "20"
+  - "50"
+  - "100"
+  - "200"
+
+aspect_ratio_range: [1.6, 2.0]
+
+issuer_keywords:
+  - "EURO"
+  - "EUROPA"
+  - "BCE"
+  - "ECB"
+  - "EZB"
+  - "EKP"
+
+digit_whitelist: "0123456789"
+
+numeral_regions:
+  - name: "top_corner"
+    box: [0.05, 0.05, 0.35, 0.35]
+    orientation_deg: [0, 180]
+  - name: "bottom_corner"
+    box: [0.65, 0.65, 0.95, 0.95]
+    orientation_deg: [0, 180]
+
+phrases:
+  en:
+    "5": "Five euros"
+    "10": "Ten euros"
+    "20": "Twenty euros"
+    "50": "Fifty euros"
+    "100": "One hundred euros"
+    "200": "Two hundred euros"
+    currency_name: "Euros"
+  hi:
+    "5": "पाँच यूरो"
+    "10": "दस यूरो"
+    "20": "बीस यूरो"
+    "50": "पचास यूरो"
+    "100": "सौ यूरो"
+    "200": "दो सौ यूरो"
+    currency_name: "यूरो"

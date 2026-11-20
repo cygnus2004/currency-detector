@@ -1,0 +1,60 @@
+# US Dollar (USD) - Federal Reserve Note Specification (Stub)
+# To enable full USD support:
+# 1. Add USD banknote training crops to dataset/classifier_data/
+# 2. Retrain classifier via train_classifier.py
+# 3. Add front/back reference images to references/USD/<denom>/
+code: "USD"
+name: "US Dollar"
+symbol: "$"
+
+denominations:
+  - "1"
+  - "2"
+  - "5"
+  - "10"
+  - "20"
+  - "50"
+  - "100"
+
+aspect_ratio_range: [2.2, 2.45]  # US Federal Reserve notes are 156mm x 66.3mm = ~2.35
+
+issuer_keywords:
+  - "FEDERAL RESERVE NOTE"
+  - "THE UNITED STATES OF AMERICA"
+  - "THIS NOTE IS LEGAL TENDER"
+  - "ONE DOLLAR"
+  - "FIVE DOLLARS"
+  - "TEN DOLLARS"
+  - "TWENTY DOLLARS"
+  - "FIFTY DOLLARS"
+  - "ONE HUNDRED DOLLARS"
+
+digit_whitelist: "0123456789"
+
+numeral_regions:
+  - name: "corners"
+    box: [0.05, 0.05, 0.35, 0.30]
+    orientation_deg: [0, 180]
+  - name: "corners_bottom"
+    box: [0.65, 0.70, 0.95, 0.95]
+    orientation_deg: [0, 180]
+
+phrases:
+  en:
+    "1": "One dollar"
+    "2": "Two dollars"
+    "5": "Five dollars"
+    "10": "Ten dollars"
+    "20": "Twenty dollars"
+    "50": "Fifty dollars"
+    "100": "One hundred dollars"
+    currency_name: "US dollars"
+  hi:
+    "1": "एक डॉलर"
+    "2": "दो डॉलर"
+    "5": "पाँच डॉलर"
+    "10": "दस डॉलर"
+    "20": "बीस डॉलर"
+    "50": "पचास डॉलर"
+    "100": "सौ डॉलर"
+    currency_name: "अमेरिकी डॉलर"

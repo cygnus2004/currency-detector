@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Currency Assistant Mobile</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    body {
+      background-color: #000;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+    #header {
+      background: #111;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #ffd600;
+    }
+    #header h1 {
+      font-size: 1.1rem;
+      color: #ffd600;
+      font-weight: 700;
+    }
+    #fps-badge {
+      font-size: 0.85rem;
+      font-family: monospace;
+      color: #aaa;
+    }
+    #camera-container {
+      flex: 1;
+      position: relative;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    #viewfinder-box {
+      position: absolute;
+      width: 80%;
+      height: 45%;
+      border: 3px dashed #ffd600;
+      border-radius: 12px;
+      pointer-events: none;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+    }
+    #bottom-card {
+      background: #181818;
+      border-top: 3px solid #ffd600;
+      padding: 20px 16px;
+      text-align: center;
+    }
+    #denomination {
+      font-size: 2.4rem;
+      font-weight: 900;
+      color: #ffd600;
+      margin-bottom: 6px;
+      letter-spacing: 1px;
+    }
+    #guidance {
+      font-size: 1.1rem;
+      color: #fff;
+      min-height: 1.5em;
+    }
+    #apk-btn {
+      display: inline-block;
+      margin-top: 12px;
+      background: #ffd600;
+      color: #000;
+      font-weight: bold;
+      padding: 8px 16px;
+      border-radius: 20px;
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="header">
+    <h1>₹ Currency Assistant</h1>
+    <div id="fps-badge">FPS: <span id="fps">--</span></div>
+  </div>
+
+  <div id="camera-container">
+    <video id="video" autoplay playsinline muted></video>
+    <div id="viewfinder-box"></div>
+    <canvas id="canvas" style="display: none;"></canvas>
+  </div>
+
+  <div id="bottom-card">
+    <div id="denomination">Ready</div>
+    <div id="guidance">Hold banknote steady inside box</div>
+    <a id="apk-btn" href="/download-apk" style="display: none;">Download Android APK</a>
+  </div>
+
+  <script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const denominationEl = document.getElementById('denomination');
+    const guidanceEl = document.getElementById('guidance');
+    const fpsEl = document.getElementById('fps');
+
+    let lastSpoken = null;
+    let lastSpokenTime = 0;
+    let isProcessing = false;
+    let frameCount = 0;
+    let lastFpsTime = performance.now();
+
+    // Text to Speech
+    function speak(text) {
+      if (!window.speechSynthesis) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 1.0;
+      window.speechSynthesis.speak(utterance);
+      if (navigator.vibrate) {
+        navigator.vibrate(80);
+      }
+    }
+
+    // Start rear phone camera
+    async function startCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: "environment" },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        });
+        video.srcObject = stream;
+        speak("Currency assistant ready");
+      } catch (err) {
+        guidanceEl.textContent = "Camera access denied. Please grant camera permission.";
+        console.error("Camera error:", err);
+      }
+    }
+
+    // Send frame to server
+    async function processFrame() {
+      if (video.videoWidth === 0 || isProcessing) return;
+      isProcessing = true;
+
+      // Draw resized frame to offscreen canvas
+      const scale = 0.5;
+      canvas.width = video.videoWidth * scale;
+      canvas.height = video.videoHeight * scale;
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+
+      try {
+        const res = await fetch('/detect_frame', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image: dataUrl })
+        });
+        const data = await res.json();
+
+        if (data.status === 'confirmed') {
+          denominationEl.textContent = '₹' + data.denomination;
+          guidanceEl.textContent = data.spoken_text;
+
+          const now = Date.now();
+          if (data.denomination !== lastSpoken || (now - lastSpokenTime > 3000)) {
+            lastSpoken = data.denomination;
+            lastSpokenTime = now;
+            speak(data.spoken_text);
+          }
+        } else if (data.status === 'conflict') {
+          denominationEl.textContent = 'Conflict';
+          guidanceEl.textContent = data.spoken_text;
+          speak(data.spoken_text);
+        } else {
+          denominationEl.textContent = 'Scanning...';
+          guidanceEl.textContent = 'Hold banknote steady inside box';
+        }
+      } catch (e) {
+        console.error("Inference error:", e);
+      } finally {
+        isProcessing = false;
+
+        // FPS calculation
+        frameCount++;
+        const now = performance.now();
+        if (now - lastFpsTime >= 1000) {
+          fpsEl.textContent = Math.round(frameCount * 1000 / (now - lastFpsTime));
+          frameCount = 0;
+          lastFpsTime = now;
+        }
+      }
+    }
+
+    window.addEventListener('load', () => {
+      startCamera();
+      setInterval(processFrame, 160); // ~6-7 FPS mobile inference
+    });
+  </script>
+</body>
+</html>

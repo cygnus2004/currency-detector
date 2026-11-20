@@ -1,0 +1,22 @@
+# Core Runtime Dependencies
+onnxruntime>=1.18.0
+opencv-python>=4.9.0.80
+numpy>=1.24.0,<2.2.0
+pyttsx3>=2.90
+pyyaml>=6.0.1
+
+# Testing & Development
+pytest>=8.0.0
+
+# Optional Hardware Acceleration Extras:
+# For NVIDIA CUDA GPU acceleration:
+#   onnxruntime-gpu>=1.18.0
+#
+# For Windows DirectML acceleration (Intel/AMD/NVIDIA GPUs):
+#   onnxruntime-directml>=1.18.0
+#
+# For macOS Apple Silicon (Metal/CoreML):
+#   Built into standard onnxruntime via CoreMLExecutionProvider
+#
+# Linux system audio prerequisites:
+#   sudo apt-get update && sudo apt-get install -y espeak-ng libespeak1 libasound2-dev

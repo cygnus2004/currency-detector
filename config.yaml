@@ -1,0 +1,117 @@
+# Currency Denomination Assistant - Master Configuration
+
+# Active currencies list (multi-currency registry)
+active_currencies:
+  - "INR"
+currencies_dir: "currencies"
+
+# Global Color-Invariance Setting
+grayscale_inference: true  # Forces grayscale before localizer and classifier to eliminate color bias
+
+# Pipeline Stage 1: Single-Class Banknote Localizer
+localizer:
+  model_path: "models/localizer.onnx"
+  input_width: 640
+  input_height: 640
+  conf_threshold: 0.50
+  iou_threshold: 0.45
+  perspective_correction: true
+  crop_margin_ratio: 0.05
+  providers:
+    - "CUDAExecutionProvider"
+    - "DmlExecutionProvider"
+    - "CoreMLExecutionProvider"
+    - "CPUExecutionProvider"
+
+# Pipeline Stage 2: Color-Independent Hierarchical Classifier
+classifier:
+  model_path: "models/classifier.onnx"
+  input_width: 256
+  input_height: 128
+  conf_threshold: 0.65
+  providers:
+    - "CUDAExecutionProvider"
+    - "DmlExecutionProvider"
+    - "CoreMLExecutionProvider"
+    - "CPUExecutionProvider"
+
+# Verifier A: Offline Numeral Reader
+numeral_reader:
+  enabled: true
+  min_confidence: 0.60
+  run_frequency: 1  # Run every N frames (1 = every frame, 2 = every 2nd frame)
+  max_regions: 3
+
+# Verifier B: Structural Feature Matcher (ORB / SIFT)
+feature_matcher:
+  enabled: true
+  references_dir: "references"
+  min_inlier_ratio: 0.18
+  min_matches: 12
+  n_features: 500
+
+# Decision Fusion Engine
+fusion:
+  weights:
+    classifier: 0.50
+    color: 0.25
+    numeral: 0.15
+    matcher: 0.10
+  min_decision_confidence: 0.72
+  high_conf_bypass_threshold: 0.93  # Announce on classifier alone if >= 0.93
+  require_verifier_agreement: true
+  disagreement_cooldown_seconds: 4.0
+
+camera:
+  index: 0
+  width: 1280
+  height: 720
+  fps: 30
+  threaded: true
+
+preprocessing:
+  enable_clahe: true
+  clahe_clip_limit: 2.0
+  clahe_tile_grid_size: [8, 8]
+  enable_bilateral: false
+  bilateral_d: 5
+  bilateral_sigma_color: 50
+  bilateral_sigma_space: 50
+
+stabilizer:
+  buffer_size: 5
+  min_hits: 3
+  min_conf: 0.72
+  reset_after_misses: 3
+
+tts:
+  backend: "pyttsx3"  # "pyttsx3", "espeak", "piper", or "dummy"
+  rate: 165
+  volume: 1.0
+  voice_id: null
+  cooldown_seconds: 3.0
+  min_interval: 1.8
+  guidance_interval_seconds: 12.0
+  language: "en"  # "en" or "hi"
+  phrases:
+    en:
+      conflict: "Multiple notes detected, please show one note at a time."
+      guidance_no_note: "No note detected, please hold the note steady in front of the camera."
+      startup: "Currency assistant ready. Please present a banknote."
+      unable_to_read: "Unable to read note, please try again."
+      model_error: "Model failed to load. Please verify the model file."
+      camera_error: "Camera failed to initialize. Please check video connection."
+    hi:
+      conflict: "एक से अधिक नोट दिखे हैं, कृपया एक समय में एक ही नोट दिखाएं।"
+      guidance_no_note: "कोई नोट नहीं दिखा, कृपया नोट को कैमरे के सामने स्थिर रखें।"
+      startup: "करेंसी सहायक तैयार है। कृपया नोट कैमरे के सामने रखें।"
+      unable_to_read: "नोट पढ़ने में असमर्थ, कृपया पुनः प्रयास करें।"
+      model_error: "मॉडल लोड करने में त्रुटि। कृपया मॉडल फ़ाइल की जाँच करें।"
+      camera_error: "कैमरा शुरू नहीं हो सका। कृपया कनेक्शन की जाँच करें।"
+
+display:
+  show: true
+  window_name: "Universal Currency Denomination Assistant"
+  font_scale: 0.8
+  box_thickness: 3
+  live_debug: false  # Overlays top-3 classifier, OCR value, matcher score, and fused decision

@@ -1,0 +1,56 @@
+# Indian Rupee (INR) - Mahatma Gandhi New Series Specification
+code: "INR"
+name: "Indian Rupee"
+symbol: "₹"
+
+denominations:
+  - "10"
+  - "20"
+  - "50"
+  - "100"
+  - "200"
+  - "500"
+  - "2000"
+
+aspect_ratio_range: [1.75, 2.65]  # Standard MG New Series notes range between 1.85 and 2.50
+
+issuer_keywords:
+  - "RESERVE BANK OF INDIA"
+  - "BHARATIYA RESERVE BANK"
+  - "CENTRAL GOVERNMENT"
+  - "PROMISE TO PAY THE BEARER"
+  - "GOVERNOR"
+  - "MAHATMA GANDHI"
+
+digit_whitelist: "0123456789"
+
+numeral_regions:
+  - name: "top_left_numeral"
+    box: [0.05, 0.05, 0.35, 0.40]  # (ymin, xmin, ymax, xmax) normalized
+    orientation_deg: [0, 180]
+  - name: "bottom_right_numeral"
+    box: [0.65, 0.60, 0.95, 0.95]
+    orientation_deg: [0, 180]
+  - name: "center_watermark_area"
+    box: [0.30, 0.35, 0.70, 0.65]
+    orientation_deg: [0, 180]
+
+phrases:
+  en:
+    "10": "Ten rupees"
+    "20": "Twenty rupees"
+    "50": "Fifty rupees"
+    "100": "One hundred rupees"
+    "200": "Two hundred rupees"
+    "500": "Five hundred rupees"
+    "2000": "Two thousand rupees"
+    currency_name: "Indian rupees"
+  hi:
+    "10": "दस रुपये"
+    "20": "बीस रुपये"
+    "50": "पचास रुपये"
+    "100": "सौ रुपये"
+    "200": "दो सौ रुपये"
+    "500": "पाँच सौ रुपये"
+    "2000": "दो हज़ार रुपये"
+    currency_name: "भारतीय रुपये"

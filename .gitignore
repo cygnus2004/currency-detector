@@ -1,0 +1,63 @@
+# ==============================================================================
+# Git Ignore Configuration for Currency Detector (PC + Android)
+# ==============================================================================
+
+# Byte-compiled / Python Cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyd
+
+# Operating System Files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
+
+# Virtual Environments
+.venv/
+venv/
+env/
+ENV/
+
+# Testing & Tool Caches
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Editor / IDE Files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+*.iml
+
+# ==============================================================================
+# Datasets & Large Archives (Excluded from Git due to 100MB limit & size)
+# ==============================================================================
+IndianCurrencyDataset/
+dataset/
+*.zip
+*.tar
+*.tar.gz
+*.rar
+*.7z
+
+# User-specific Local Logs & Benchmarks
+*.log
+benchmark_log.csv
+sample_benchmark.csv
+
+# ==============================================================================
+# Android Build Outputs & SDK Paths
+# ==============================================================================
+android/.gradle/
+android/build/
+android/app/build/
+android/.kotlin/
+android/local.properties
+*.apk
+*.aab
+*.dex
+*.class

@@ -1,0 +1,42 @@
+# British Pound Sterling (GBP) - Bank of England Polymer Notes (Stub)
+code: "GBP"
+name: "British Pound"
+symbol: "£"
+
+denominations:
+  - "5"
+  - "10"
+  - "20"
+  - "50"
+
+aspect_ratio_range: [1.8, 2.1]
+
+issuer_keywords:
+  - "BANK OF ENGLAND"
+  - "PROMISE TO PAY THE BEARER ON DEMAND THE SUM OF"
+  - "POUNDS"
+  - "CHIEF CASHIER"
+
+digit_whitelist: "0123456789"
+
+numeral_regions:
+  - name: "corners"
+    box: [0.05, 0.05, 0.35, 0.35]
+    orientation_deg: [0, 180]
+  - name: "bottom_right"
+    box: [0.65, 0.65, 0.95, 0.95]
+    orientation_deg: [0, 180]
+
+phrases:
+  en:
+    "5": "Five pounds"
+    "10": "Ten pounds"
+    "20": "Twenty pounds"
+    "50": "Fifty pounds"
+    currency_name: "Pounds"
+  hi:
+    "5": "पाँच पाउंड"
+    "10": "दस पाउंड"
+    "20": "बीस पाउंड"
+    "50": "पचास पाउंड"
+    currency_name: "पाउंड"
