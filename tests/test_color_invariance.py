@@ -6,12 +6,13 @@ from classifier import ColorIndependentClassifier
 
 
 def test_classifier_preprocessing_color_invariance():
-    """Verify that a color crop, grayscale crop, and hue-shifted crop yield identical tensors."""
-    classifier = ColorIndependentClassifier()
+    """Verify that a color crop, grayscale crop, and hue-shifted crop yield identical tensors in grayscale mode."""
+    classifier = ColorIndependentClassifier(grayscale=True)
 
     # Create a synthetic textured banknote patch with distinct colors (BGR)
-    np.random.seed(42)
-    base_gray = np.random.randint(50, 200, (128, 256), dtype=np.uint8)
+    x = np.arange(256, dtype=np.uint8)[None, :]
+    y = np.arange(128, dtype=np.uint8)[:, None]
+    base_gray = ((x * 3 + y * 5) % 150 + 50).astype(np.uint8)
 
     # 1. Color version (e.g. greenish yellow note)
     color_img = np.zeros((128, 256, 3), dtype=np.uint8)
@@ -32,9 +33,9 @@ def test_classifier_preprocessing_color_invariance():
     tensor_gray = classifier.preprocess(gray_img)
     tensor_hue = classifier.preprocess(hue_shifted_img)
 
-    # All three tensors must have identical shape [1, 3, 128, 256]
-    assert tensor_color.shape == (1, 3, 128, 256)
-    assert tensor_gray.shape == (1, 3, 128, 256)
+    # All three tensors must have identical shape [1, 3, 224, 224]
+    assert tensor_color.shape == (1, 3, 224, 224)
+    assert tensor_gray.shape == (1, 3, 224, 224)
 
     # Tensor from color_img and gray_img must be identical
     diff_gray = np.max(np.abs(tensor_color - tensor_gray))
@@ -44,6 +45,5 @@ def test_classifier_preprocessing_color_invariance():
     ch0 = tensor_color[0, 0]
     ch1 = tensor_color[0, 1]
     ch2 = tensor_color[0, 2]
-    # Small offset is only due to ImageNet mean/std differences per channel
-    # But normalized pixel arrays before mean/std are identical
-    assert ch0.shape == (128, 256)
+    assert np.max(np.abs(ch0 - ch1)) < 1e-5
+    assert ch0.shape == (224, 224)

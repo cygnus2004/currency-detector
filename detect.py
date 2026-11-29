@@ -233,7 +233,7 @@ def run_pipeline(args: argparse.Namespace) -> None:
 
     # Flags
     enable_clahe = False if args.no_clahe else (True if args.clahe else prep_cfg.get("enable_clahe", True))
-    force_grayscale = False if args.no_grayscale else (True if args.grayscale else config.get("grayscale_inference", True))
+    force_grayscale = False if args.no_grayscale else (True if args.grayscale else config.get("grayscale_inference", False))
     show_window = False if args.headless else (True if args.show else disp_cfg.get("show", True))
     live_debug = True if args.live_debug else disp_cfg.get("live_debug", False)
 
@@ -266,7 +266,7 @@ def run_pipeline(args: argparse.Namespace) -> None:
         localizer = BanknoteLocalizer(
             model_path=localizer_path,
             input_size=(loc_cfg.get("input_width", 640), loc_cfg.get("input_height", 640)),
-            target_crop_size=(cls_cfg.get("input_width", 256), cls_cfg.get("input_height", 128)),
+            target_crop_size=(256, 128),
             conf_threshold=loc_cfg.get("conf_threshold", 0.50),
             iou_threshold=loc_cfg.get("iou_threshold", 0.45),
             preferred_providers=loc_cfg.get("providers", None),
@@ -275,9 +275,11 @@ def run_pipeline(args: argparse.Namespace) -> None:
         # Stage 2: Classifier
         classifier = ColorIndependentClassifier(
             model_path=classifier_path,
-            input_size=(cls_cfg.get("input_width", 256), cls_cfg.get("input_height", 128)),
+            input_size=(cls_cfg.get("input_width", 224), cls_cfg.get("input_height", 224)),
             conf_threshold=args.conf or cls_cfg.get("conf_threshold", 0.65),
             preferred_providers=cls_cfg.get("providers", None),
+            grayscale=force_grayscale,
+            normalization=cls_cfg.get("normalization", "tm"),
         )
 
         # Verifier A: Numeral Reader

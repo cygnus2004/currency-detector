@@ -25,8 +25,10 @@ def test_config_yaml_loading():
     assert cfg["stabilizer"].get("min_hits") == 3
     assert cfg["stabilizer"].get("buffer_size") == 5
 
-    # Verify grayscale inference is enabled for color-invariance
-    assert cfg.get("grayscale_inference", True) is True
+    # Verify classifier input dimensions match exported ONNX model
+    assert cfg["classifier"].get("input_width") == 224
+    assert cfg["classifier"].get("input_height") == 224
+    assert isinstance(cfg.get("grayscale_inference"), bool)
 
 
 def test_missing_config_returns_empty_dict():

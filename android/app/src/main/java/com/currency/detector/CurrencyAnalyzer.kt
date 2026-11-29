@@ -17,8 +17,8 @@ import kotlin.math.exp
 /**
  * Stage 2 Color-Aware Deep Neural Classifier running on-device via ONNX Runtime.
  *
- * Preprocesses upright CameraX RGB frames to 256x128 with full color channels
- * and ImageNet normalization, perfectly matching MobileNetV3 training.
+ * Preprocesses upright CameraX RGB frames to 224x224 with full color channels
+ * and [-1, 1] normalization, matching the Teachable Machine MobileNetV2 export.
  * Accurately recognizes: ₹10, ₹20, ₹50, ₹100, ₹200, ₹500, ₹2000.
  */
 class CurrencyAnalyzer(
@@ -28,22 +28,22 @@ class CurrencyAnalyzer(
 
     private var ortEnv: OrtEnvironment? = null
     private var ortSession: OrtSession? = null
-    private var classNames: List<String> = listOf("INR_10", "INR_100", "INR_20", "INR_200", "INR_2000", "INR_50", "INR_500", "unknown")
+    private var classNames: List<String> = listOf("INR_10", "INR_20", "INR_50", "INR_100", "INR_200", "INR_500", "INR_2000", "unknown")
 
     private var frameCount = 0
     private var lastFpsTimestamp = System.currentTimeMillis()
     private var currentFps = 0.0
 
     // Pre-allocated reusable buffers to avoid GC pressure
-    private val tensorWidth = 256
-    private val tensorHeight = 128
+    private val tensorWidth = 224
+    private val tensorHeight = 224
     private val floatBuffer: FloatBuffer = FloatBuffer.allocate(1 * 3 * tensorHeight * tensorWidth)
     private val pixelArray = IntArray(tensorWidth * tensorHeight)
     private val inputShape = longArrayOf(1, 3, tensorHeight.toLong(), tensorWidth.toLong())
 
-    // ImageNet normalization constants
-    private val mean = floatArrayOf(0.485f, 0.456f, 0.406f)
-    private val std = floatArrayOf(0.229f, 0.224f, 0.225f)
+    // Teachable Machine [-1, 1] normalization constants: (cVal - 0.5) / 0.5 == cVal * 2 - 1
+    private val mean = floatArrayOf(0.5f, 0.5f, 0.5f)
+    private val std = floatArrayOf(0.5f, 0.5f, 0.5f)
 
     init {
         try {

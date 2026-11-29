@@ -30,7 +30,7 @@ class ClassificationResult:
 
 
 class ColorIndependentClassifier:
-    """Stage 2: MobileNetV3-Small ONNX Classifier with Grayscale-only inference."""
+    """Stage 2: ONNX Banknote Classifier supporting Teachable Machine RGB & grayscale modes."""
 
     DEFAULT_CLASSES = [
         "INR_10",
@@ -39,6 +39,7 @@ class ColorIndependentClassifier:
         "INR_100",
         "INR_200",
         "INR_500",
+        "INR_2000",
         "unknown",
     ]
 
@@ -46,11 +47,13 @@ class ColorIndependentClassifier:
         self,
         model_path: str = "models/classifier.onnx",
         classes_meta_path: Optional[str] = None,
-        input_size: Tuple[int, int] = (256, 128),
+        input_size: Tuple[int, int] = (224, 224),
         conf_threshold: float = 0.65,
         preferred_providers: Optional[Sequence[str]] = None,
         input_width: Optional[int] = None,
         input_height: Optional[int] = None,
+        grayscale: bool = False,
+        normalization: str = "tm",
         **kwargs: Any,
     ):
         base_dir = os.path.dirname(os.path.abspath(__file__))
@@ -65,6 +68,8 @@ class ColorIndependentClassifier:
         else:
             self.input_size = input_size
         self.conf_threshold = conf_threshold
+        self.grayscale = grayscale
+        self.normalization = normalization.lower()
         self.classes = list(self.DEFAULT_CLASSES)
 
         # Load classes from metadata if available
@@ -144,37 +149,44 @@ class ColorIndependentClassifier:
         try:
             self.session = ort.InferenceSession(self.model_path, sess_options=sess_options, providers=selected)
             self.active_provider = self.session.get_providers()[0]
-            self.input_name = self.session.get_inputs()[0].name
+            inp_meta = self.session.get_inputs()[0]
+            self.input_name = inp_meta.name
+            if len(inp_meta.shape) == 4 and isinstance(inp_meta.shape[2], int) and isinstance(inp_meta.shape[3], int):
+                self.input_size = (int(inp_meta.shape[3]), int(inp_meta.shape[2]))
             self.output_names = [o.name for o in self.session.get_outputs()]
-            logger.info("ONNX Classifier loaded. Provider: %s | Classes: %s", self.active_provider, self.classes)
+            logger.info("ONNX Classifier loaded. Provider: %s | Input: %s | Classes: %s", self.active_provider, self.input_size, self.classes)
         except Exception as e:
             logger.warning("Failed to initialize ONNX classifier: %s", e)
             self.session = None
 
     def preprocess(self, crop: np.ndarray) -> np.ndarray:
-        """Convert crop to strictly grayscale, replicate to 3 channels, resize and normalize.
-
-        Guarantees 100% color-independence.
-        """
+        """Prepare crop as RGB (or grayscale if configured), resize, and normalize to [1, 3, H, W]."""
         tw, th = self.input_size
-        if crop.ndim == 3:
-            gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+        if self.grayscale:
+            if crop.ndim == 3:
+                gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+            else:
+                gray = crop
+            clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+            gray = clahe.apply(gray)
+            rgb = cv2.cvtColor(gray, cv2.COLOR_GRAY2RGB)
         else:
-            gray = crop
+            if crop.ndim == 2:
+                rgb = cv2.cvtColor(crop, cv2.COLOR_GRAY2RGB)
+            else:
+                rgb = cv2.cvtColor(crop, cv2.COLOR_BGR2RGB)
 
-        # CLAHE equalization on grayscale image to normalize lighting variations
-        clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
-        gray = clahe.apply(gray)
+        resized = cv2.resize(rgb, (tw, th), interpolation=cv2.INTER_LINEAR)
 
-        # Replicate grayscale to 3 channels (H, W, 3)
-        rgb_replicated = cv2.cvtColor(gray, cv2.COLOR_GRAY2RGB)
-        resized = cv2.resize(rgb_replicated, (tw, th), interpolation=cv2.INTER_LINEAR)
-
-        # Normalize with ImageNet mean/std
-        arr = resized.astype(np.float32) / 255.0
-        mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
-        std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
-        arr = (arr - mean) / std
+        if self.normalization == "tm":
+            # Teachable Machine MobileNetV2 normalization: [-1.0, 1.0]
+            arr = resized.astype(np.float32) / 127.5 - 1.0
+        else:
+            # ImageNet mean/std normalization
+            arr = resized.astype(np.float32) / 255.0
+            mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+            std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+            arr = (arr - mean) / std
 
         # Transpose HWC -> CHW and add batch dimension [1, 3, H, W]
         tensor = np.transpose(arr, (2, 0, 1))[None, ...]

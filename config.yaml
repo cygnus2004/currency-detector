@@ -6,7 +6,7 @@ active_currencies:
 currencies_dir: "currencies"
 
 # Global Color-Invariance Setting
-grayscale_inference: true  # Forces grayscale before localizer and classifier to eliminate color bias
+grayscale_inference: false  # Disabled for RGB-trained Teachable Machine classifier & ColorVerifier
 
 # Pipeline Stage 1: Single-Class Banknote Localizer
 localizer:
@@ -23,11 +23,12 @@ localizer:
     - "CoreMLExecutionProvider"
     - "CPUExecutionProvider"
 
-# Pipeline Stage 2: Color-Independent Hierarchical Classifier
+# Pipeline Stage 2: Hierarchical Classifier (Teachable Machine MobileNetV2 ONNX)
 classifier:
   model_path: "models/classifier.onnx"
-  input_width: 256
-  input_height: 128
+  input_width: 224
+  input_height: 224
+  normalization: "tm"  # "tm" for [-1, 1] Teachable Machine scaling, or "imagenet"
   conf_threshold: 0.65
   providers:
     - "CUDAExecutionProvider"
