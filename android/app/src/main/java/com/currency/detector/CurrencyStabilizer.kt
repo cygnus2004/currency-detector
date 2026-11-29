@@ -5,14 +5,15 @@ import java.util.ArrayDeque
 /**
  * Temporal Consensus Stabilizer for Currency Denominations.
  *
- * Enforces a 3-of-5 frame consensus window to filter camera noise,
- * handles same-note cooldown, immediate different-note interrupt,
+ * Enforces a 5-of-7 frame consensus window to filter camera noise,
+ * handles same-note cooldown, minimum switch gap to prevent chatter,
  * and multi-note conflict alerting.
  */
 class CurrencyStabilizer(
-    private val windowSize: Int = 5,
-    private val minHits: Int = 3,
-    private val cooldownMillis: Long = 3000L
+    private val windowSize: Int = 7,
+    private val minHits: Int = 5,
+    private val cooldownMillis: Long = 3500L,
+    private val minSwitchMillis: Long = 1500L
 ) {
     private val history = ArrayDeque<String>()
     private var lastSpokenDenom: String? = null
@@ -45,7 +46,7 @@ class CurrencyStabilizer(
             history.addLast("none")
             if (history.size > windowSize) history.removeFirst()
             val noneCount = history.count { it == "none" }
-            if (noneCount >= 3) {
+            if (noneCount >= 5) {
                 lastSpokenDenom = null
             }
             return StabilizationResult(null, false, false, "")
@@ -73,9 +74,10 @@ class CurrencyStabilizer(
             val now = System.currentTimeMillis()
 
             val isNewDenom = (denom != lastSpokenDenom)
+            val switchElapsed = (now - lastSpokenTime) >= minSwitchMillis
             val cooldownElapsed = (now - lastSpokenTime) > cooldownMillis
 
-            if (isNewDenom || cooldownElapsed) {
+            if ((isNewDenom && switchElapsed) || cooldownElapsed) {
                 lastSpokenDenom = denom
                 lastSpokenTime = now
                 val spokenPhrase = getSpokenPhrase(denom)

@@ -61,7 +61,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var isTtsReady = false
 
-    private val stabilizer = CurrencyStabilizer(windowSize = 5, minHits = 3, cooldownMillis = 3000L)
+    private val stabilizer = CurrencyStabilizer(
+        windowSize = 7,
+        minHits = 5,
+        cooldownMillis = 3500L,
+        minSwitchMillis = 1500L
+    )
     private var vibrator: Vibrator? = null
 
     // Live Telemetry for Benchmarking
